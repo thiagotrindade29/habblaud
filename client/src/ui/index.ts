@@ -276,7 +276,7 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   help = new HelpDialog();
   const day = new DayLauncher(ctx, (el) => root.append(el));
   topbar.addPanelButton(day.button);
-  const astroOffice = new AstroOfficePanel((el) => root.append(el));
+  const astroOffice = new AstroOfficePanel((el) => root.append(el), (data) => world.setExternalAgents?.(data.agents));
   topbar.addPanelButton(astroOffice.button);
   // Botão direito numa sala (lista lateral ou escritório): renomear.
   const renamer = new RoomRenamer(ctx);

@@ -13,6 +13,7 @@ do meio (0.**3**.0).
 ### Adicionado
 
 - **Painel Astro AI Office:** acompanha status derivados dos agentes, tarefas associadas e atividade recente, com atualização periódica e estado de conexão.
+- **Agentes Astro no escritório:** representa UI/UX Designer, Software Engineer e QA Engineer em uma sala visual com identidade externa e status sincronizado.
 
 ## [1.0.3] - 2026-10-16
 

@@ -1,6 +1,7 @@
 // CONTRATO do mundo (canvas do escritório) consumido pela UI (client/src/ui/**).
 // Implementação: client/src/world/index.ts -> createWorld().
 // Regra: mudanças aqui devem ser ADITIVAS.
+import type { AstroOfficeAgent } from '../net/astro-ai-office';
 
 export type Selection = { type: 'agent'; id: string } | { type: 'room'; id: string } | null;
 
@@ -98,6 +99,8 @@ export interface WorldApi {
    * câmera; ao voltar, a simulação avança o tempo que passou (como com a aba em segundo plano).
    */
   setSuspended?(suspended: boolean): void;
+  /** Presença visual remota na simulação principal; não é persistida nem enviada ao World. */
+  setExternalAgents?(agents: readonly AstroOfficeAgent[]): void;
   destroy(): void;
 }
 

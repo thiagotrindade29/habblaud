@@ -136,6 +136,8 @@ export interface AgentInfo {
   kind: AgentKind;
   /** Ferramenta do agente; ausente = 'claude'. */
   provider?: Provider;
+  /** Marcador de presença externa criado apenas na simulação visual local; nunca vem do snapshot do servidor. */
+  externalSource?: 'astro-ai-office';
   /** Para subagentes: id do agente que o disparou. */
   parentId?: string;
   roomId: string;

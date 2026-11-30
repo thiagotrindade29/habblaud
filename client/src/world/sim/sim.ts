@@ -37,6 +37,8 @@ import { SpotRegistry } from './spots';
 import type { Step } from './steps';
 import { EXIT_RADIUS, NO_INTENT, stepFree, tileAt, VISITOR_LANYARD, type VisitorIntent } from './visitor';
 import { tr } from '../../../../shared/i18n';
+import type { AstroOfficeAgent } from '../../net/astro-ai-office';
+import { buildAstroPresence, type AstroPresenceStatus } from '../astro-office-presence';
 
 /**
  * Efeito visual pontual pedido pela simulação ao render (drenado a cada frame): confete (shell
@@ -128,6 +130,9 @@ export class Sim {
   /** Festa e alarme das salas (eventos do GitHub; sim/github.ts). */
   readonly roomFx = new RoomFxState();
   private lastSnapshot: OfficeSnapshot | null = null;
+  /** Presença externa exclusivamente visual, fora do snapshot recebido do servidor. */
+  private externalAgents: AstroOfficeAgent[] = [];
+  private externalStatus = new Map<string, AstroPresenceStatus>();
   /** Desde quando há uma vaga livre antes da última sala (0 = não há). */
   private gapSince = 0;
   private moveSeq = 0;
@@ -160,7 +165,14 @@ export class Sim {
   // =================================================================== snapshot
 
   applySnapshot(input: OfficeSnapshot, now: number): void {
+    const external = buildAstroPresence(this.externalAgents, input.rooms, this.externalStatus, now);
+    this.externalStatus = external.statusByAgent;
     let snap = this.injected.rooms.length || this.injected.agents.length ? { ...input, rooms: [...input.rooms, ...this.injected.rooms], agents: [...input.agents, ...this.injected.agents] } : input;
+    if (external.room || external.agents.length) snap = {
+      ...snap,
+      rooms: external.room ? [...snap.rooms, external.room] : snap.rooms,
+      agents: [...snap.agents, ...external.agents],
+    };
     if (this.agentPatches.size) {
       const patches = this.agentPatches;
       snap = { ...snap, agents: snap.agents.map((a) => (patches.has(a.id) ? { ...a, ...patches.get(a.id) } : a)) };
@@ -209,7 +221,7 @@ export class Sim {
       const ch = this.chars.get(a.id);
       if (ch) {
         this.updateAgent(ch, a, now);
-        this.social.syncAgent(ch, a, now, true);
+        if (!a.externalSource) this.social.syncAgent(ch, a, now, true);
         continue;
       }
       if (a.status === 'offline' || this.forcedOffline.has(a.id) || this.hiddenRooms.has(a.roomId)) continue;
@@ -223,7 +235,7 @@ export class Sim {
       if (nc) {
         fresh.push(nc);
         // chegou ao escritório: carteira com o saldo inicial (tarefas já concluídas pagas em silêncio)
-        this.social.syncAgent(nc, a, now, false);
+        if (!a.externalSource) this.social.syncAgent(nc, a, now, false);
       }
     }
     for (const ch of this.chars.values()) {
@@ -247,6 +259,12 @@ export class Sim {
 
   /** Reaplica o último snapshot (depuração). */
   reapply(now: number): void {
+    if (this.lastSnapshot) this.applySnapshot(this.lastSnapshot, now);
+  }
+
+  /** Atualiza agentes externos na simulação local; não altera o snapshot do servidor. */
+  setExternalAgents(agents: readonly AstroOfficeAgent[], now = Date.now()): void {
+    this.externalAgents = [...agents];
     if (this.lastSnapshot) this.applySnapshot(this.lastSnapshot, now);
   }
 

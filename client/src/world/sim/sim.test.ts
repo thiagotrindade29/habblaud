@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppearanceParts } from '../../../../shared/appearance';
 import type { AgentInfo, OfficeSnapshot, RoomInfo, ShellJob } from '../../../../shared/types';
+import type { AstroOfficeAgent } from '../../net/astro-ai-office';
 import type { Appearance, ArtModule, RoomTheme } from '../../art/api';
 import { DEFAULT_WORLD_OPTIONS } from '../api';
 import type { Character } from './character';
@@ -91,6 +92,42 @@ function newSim(): Sim {
 }
 
 describe('simulação do escritório', () => {
+  it('representa agentes Astro uma vez, conserva assentos e sincroniza status sem afetar agentes locais', () => {
+    const sim = newSim();
+    const clock = { now: T0 };
+    const remote: AstroOfficeAgent[] = [
+      { agent_id: 'qa_engineer', name: 'QA Engineer', current_status: 'idle', current_tasks: [], last_execution_status: null, last_execution: null },
+      { agent_id: 'software_engineer', name: 'Software Engineer', current_status: 'executing', current_tasks: [{ task_id: 't-1', title: 'Implementar', status: 'in_progress' }], last_execution_status: 'running', last_execution: null },
+      { agent_id: 'ui_ux_designer', name: 'UI/UX Designer', current_status: 'idle', current_tasks: [], last_execution_status: null, last_execution: null },
+    ];
+    sim.setExternalAgents(remote, clock.now);
+    sim.applySnapshot(snap([room('/native', 0)], [agent('native', '/native', 'working')]), clock.now);
+    const externalId = 'external:astro-ai-office:software_engineer';
+    const engineer = sim.chars.get(externalId)!;
+    const seat = engineer.homeSpot;
+    expect([...sim.chars.keys()].filter((id) => id.startsWith('external:astro-ai-office:'))).toHaveLength(3);
+    const externalChars = [...sim.chars.values()].filter((ch) => ch.info.externalSource === 'astro-ai-office');
+    expect(new Set(externalChars.map((ch) => ch.homeSpot)).size).toBe(3);
+    expect(externalChars.every((ch) => ch.roomId === 'external:astro-ai-office')).toBe(true);
+    expect(engineer.info.status).toBe('working');
+    expect(engineer.mode).toBe('work');
+    expect(engineer.info.tasks).toEqual([]);
+    expect(engineer.info.externalSource).toBe('astro-ai-office');
+    expect(sim.chars.get('native')?.info.status).toBe('working');
+
+    clock.now += 5_000;
+    sim.setExternalAgents(remote, clock.now);
+    expect(sim.chars.get(externalId)).toBe(engineer);
+    expect(engineer.homeSpot).toBe(seat);
+    expect([...sim.chars.keys()].filter((id) => id.startsWith('external:astro-ai-office:'))).toHaveLength(3);
+
+    clock.now += 5_000;
+    sim.setExternalAgents(remote.map((item) => item.agent_id === 'software_engineer' ? { ...item, current_status: 'idle' } : item), clock.now);
+    expect(engineer.info.status).toBe('idle');
+    expect(engineer.mode).toBe('idle');
+    expect(engineer.homeSpot).toBe(seat);
+  });
+
   it('carga inicial: quem trabalha já está sentado digitando, sala acesa', () => {
     const sim = newSim();
     const clock = { now: T0 };

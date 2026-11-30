@@ -136,6 +136,8 @@ export const FR: Readonly<Record<string, string>> = {
   "sem registro": "aucun enregistrement",
   "Tarefa": "Tâche",
   "Status derivado": "Statut dérivé",
+  "ASTRO": "ASTRO",
+  "Astro AI Office · agentes externos": "Astro AI Office · agents externes",
 
   // client/src/ui/daystats-launcher.ts
   "Meu dia: para onde foi o tempo (M)": "Ma journée : où est passé le temps (M)",

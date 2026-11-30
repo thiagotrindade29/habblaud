@@ -1,12 +1,7 @@
 // Painel de observabilidade remoto. Mantém agentes Astro fora do snapshot e do estado do Habblaud World.
 import { h, iconButton } from './dom';
 import { tr } from '../../../shared/i18n';
-
-type Data = {
-  agents: Array<{ agent_id: string; name: string; current_status: string; current_tasks: Array<{ task_id: string; title: string; status: string }>; last_execution_status: string | null; last_execution: string | null }>;
-  activity: Array<{ id: string; task_id: string | null; agent_id: string; status: string; started_at: string | null; duration_seconds: number | null }>;
-  updated_at: string;
-};
+import { fetchAstroOfficeData, type AstroOfficeData } from '../net/astro-ai-office';
 
 const ICON = '<svg class="ui-px-icon" width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 1h8v2H1zM1 4h5v2H1zM1 7h8v2H1z"/></svg>';
 const safeDate = (value: string | null): string => value ? new Date(value).toLocaleString() : tr('sem registro');
@@ -15,14 +10,16 @@ const prettyStatus = (value: string): string => value === 'executing' ? tr('Trab
 export class AstroOfficePanel {
   readonly button: HTMLButtonElement;
   readonly el: HTMLDialogElement;
-  private timer: ReturnType<typeof setInterval> | undefined;
+  private timer: ReturnType<typeof setInterval>;
+  private onData: (data: AstroOfficeData) => void;
   private busy = false;
   private opener: HTMLElement | null = null;
-  private data: Data | undefined;
+  private data: AstroOfficeData | undefined;
   private message: HTMLElement;
   private body: HTMLElement;
 
-  constructor(mount: (element: HTMLElement) => void) {
+  constructor(mount: (element: HTMLElement) => void, onData: (data: AstroOfficeData) => void) {
+    this.onData = onData;
     this.button = iconButton(ICON, tr('Atividade Astro AI Office'), () => this.toggle());
     this.button.setAttribute('aria-haspopup', 'dialog');
     this.message = h('p', { class: 'ui-astro__message', text: tr('Carregando…'), attrs: { role: 'status' } });
@@ -31,10 +28,15 @@ export class AstroOfficePanel {
       h('div', { class: 'ui-dialog__head ui-astro__head' }, h('div', {}, h('h2', { text: tr('Atividade Astro AI Office'), attrs: { id: 'ui-astro-title' } }), h('p', { class: 'ui-astro__hint', text: tr('Dados operacionais sincronizados do Astro AI Office.') })),
         h('div', { class: 'ui-astro__actions' }, h('button', { class: 'ui-link-btn', type: 'button', text: tr('Atualizar'), on: { click: () => void this.load() } }), iconButton('<svg class="ui-px-icon" viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M2 1h6v1H5v1h4v6H1V3h3V2H2z"/></svg>', tr('Fechar (Esc)'), () => this.close(), 'ui-icon-btn--sm'))),
       h('div', { class: 'ui-astro__content' }, this.message, this.body));
-    this.el.addEventListener('close', () => { this.stop(); this.button.setAttribute('aria-expanded', 'false'); if (this.opener?.isConnected) this.opener.focus({ preventScroll: true }); this.opener = null; });
+    this.el.addEventListener('close', () => { this.button.setAttribute('aria-expanded', 'false'); if (this.opener?.isConnected) this.opener.focus({ preventScroll: true }); this.opener = null; });
     this.el.addEventListener('click', (e) => { if (e.target === this.el) this.close(); });
     this.el.addEventListener('keydown', (e) => e.stopPropagation());
     mount(this.el);
+    this.timer = setInterval(() => {
+      if (!document.hidden) void this.load();
+    }, 30_000);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    void this.load();
   }
 
   toggle(): void { this.el.open ? this.close() : this.open(); }
@@ -42,20 +44,20 @@ export class AstroOfficePanel {
     if (this.el.open) return;
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.el.showModal(); this.button.setAttribute('aria-expanded', 'true');
-    void this.load(); this.timer = setInterval(() => void this.load(), 30_000);
+    void this.load();
   }
   close(): void { if (this.el.open) this.el.close(); }
   destroy(): void { this.stop(); this.el.remove(); this.button.remove(); }
-  private stop(): void { if (this.timer) clearInterval(this.timer); this.timer = undefined; }
+  private onVisibilityChange = (): void => { if (!document.hidden) void this.load(); };
+  private stop(): void { clearInterval(this.timer); document.removeEventListener('visibilitychange', this.onVisibilityChange); }
 
   private async load(): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     if (!this.data) this.message.textContent = tr('Carregando…');
     try {
-      const response = await fetch('/api/integrations/astro-ai-office', { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('offline');
-      this.data = await response.json() as Data;
+      this.data = await fetchAstroOfficeData();
+      this.onData(this.data);
       this.message.textContent = tr('Atualizado às {0}', [new Date(this.data.updated_at).toLocaleTimeString()]);
       this.render();
     } catch {
