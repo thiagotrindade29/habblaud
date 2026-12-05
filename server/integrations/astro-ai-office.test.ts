@@ -19,13 +19,13 @@ describe('AstroAiOfficeClient', () => {
     expect(JSON.stringify(result)).not.toMatch(/secret|input|output|api_key/);
   });
 
-  it('reusa o resultado por 10 segundos', async () => {
+  it('reusa o resultado por até 3 segundos', async () => {
     let now = 100;
     const fetcher = vi.fn(async (url: string | URL | Request) => new Response(JSON.stringify(String(url).includes('/agents') ? [] : { items: [] }), { status: 200 }));
     const client = new AstroAiOfficeClient('http://astro.test', fetcher, () => now);
     await client.read(); await client.read();
     expect(fetcher).toHaveBeenCalledTimes(2);
-    now += 10_001;
+    now += 3_001;
     await client.read();
     expect(fetcher).toHaveBeenCalledTimes(4);
   });

@@ -22,6 +22,8 @@ describe('presença visual do Astro AI Office', () => {
     expect(first.agents.map((agent) => agent.status)).toEqual(['idle', 'working', 'idle']);
     expect(first.agents[1].tasks).toEqual([]);
     expect(first.agents[1].recent).toEqual([]);
+    expect(first.agents[1].title).toContain('Implement API');
+    expect(first.agents[1].title).toContain('Última execução: running');
     expect(second.agents[1].seed).toBe(first.agents[1].seed);
     expect(second.agents[1].statusSince).toBe(100);
     expect(second.agents).toHaveLength(3);

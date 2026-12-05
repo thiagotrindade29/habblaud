@@ -71,6 +71,9 @@ export function buildAstroPresence(
     const current = { status, statusSince: prior?.status === status ? prior.statusSince : now };
     statusByAgent.set(item.agent_id, current);
     const seed = stableSeed(id);
+    const currentTask = item.current_tasks.map((task) => task.title || task.task_id).filter(Boolean).join(', ') || '—';
+    const lastExecution = item.last_execution ? new Date(item.last_execution).toLocaleString() : tr('sem registro');
+    const execution = tr('Última execução: {0} · {1}', [item.last_execution_status || tr('sem registro'), lastExecution]);
     return {
       id,
       externalSource: 'astro-ai-office',
@@ -79,6 +82,7 @@ export function buildAstroPresence(
       name: item.name || ROLES[item.agent_id] || item.agent_id,
       look: seed % 2 ? 'f' : 'm',
       role: ROLES[item.agent_id] || item.agent_id,
+      title: `${tr('Tarefa')}: ${currentTask} · ${execution}`,
       sessionId: id,
       account: 'astro-ai-office',
       status,

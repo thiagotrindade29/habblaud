@@ -37,7 +37,7 @@ export class AstroAiOfficeClient {
   ) {}
 
   async read(): Promise<AstroOfficeData> {
-    if (this.cached && this.now() - this.cached.at < 10_000) return this.cached.data;
+    if (this.cached && this.now() - this.cached.at < 3_000) return this.cached.data;
     if (this.pending) return this.pending;
     this.pending = this.load();
     try {

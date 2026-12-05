@@ -34,7 +34,7 @@ export class AstroOfficePanel {
     mount(this.el);
     this.timer = setInterval(() => {
       if (!document.hidden) void this.load();
-    }, 30_000);
+    }, 5_000);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     void this.load();
   }

@@ -492,6 +492,7 @@ class AgentView {
 
   /** Abre (ou fecha) o terminal deste agente; desligado sem acesso local ou depois que ele saiu. */
   toggleTerminal(): void {
+    if (this.last?.externalSource === 'astro-ai-office') return;
     if (!this.id) return;
     if (this.termBtn.getAttribute('aria-disabled') === 'true') {
       // No celular não há hover para ler a dica: o toque mostra o motivo embaixo do botão.
@@ -514,6 +515,7 @@ class AgentView {
   }
 
   toggleFollow(): void {
+    if (this.last?.externalSource === 'astro-ai-office') return;
     const follow = !this.ctx.world.getOptions().followSelected;
     this.ctx.world.setOptions({ followSelected: follow });
     // Foca de novo com a opção nova: ligar começa a seguir; desligar mantém o agente no centro, parado.
@@ -661,6 +663,27 @@ class AgentView {
 
     // Codex: como ter o ao vivo e as aprovações por aqui (o servidor ainda não diz se os hooks dele estão ligados).
     setHidden(this.codexHint, !codex || a.kind !== 'main' || !live || this.ctx.store.replaying);
+
+    const astro = a.externalSource === 'astro-ai-office';
+    const hero = this.el.querySelector('.ui-hero');
+    const statusRow = this.dot.closest('.ui-status');
+    if (astro) {
+      for (const child of Array.from(this.el.children)) {
+        const element = child as HTMLElement;
+        if (element !== hero && element !== this.title && element !== this.gone && element !== statusRow) setHidden(element, true);
+      }
+      this.character.button.hidden = true;
+      if (this.accChip.parentElement) setHidden(this.accChip.parentElement, true);
+      if (this.roomBtn.parentElement) setHidden(this.roomBtn.parentElement as HTMLElement, true);
+      const actions = this.followBtn.closest('.ui-status__actions');
+      if (actions) setHidden(actions as HTMLElement, true);
+    } else {
+      this.character.button.hidden = false;
+      if (this.accChip.parentElement) setHidden(this.accChip.parentElement, false);
+      if (this.roomBtn.parentElement) setHidden(this.roomBtn.parentElement as HTMLElement, false);
+      const actions = this.followBtn.closest('.ui-status__actions');
+      if (actions) setHidden(actions as HTMLElement, false);
+    }
   }
 
   /** Lista as perguntas pendentes com as opções, só para leitura (sem o pedido no escritório, a resposta é no Claude Code). */
