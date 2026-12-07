@@ -264,6 +264,8 @@ class AgentView {
   private linesPlus: HTMLElement;
   private linesMinus: HTMLElement;
   private termRo: HTMLElement;
+  /** Seções escondidas pela ficha do Astro, para voltar ao trocar para um agente de sessão. */
+  private astroHidden = new Set<HTMLElement>();
 
   constructor(
     private ctx: UiContext,
@@ -564,6 +566,8 @@ class AgentView {
     const since = wait?.foreground ? wait.since : a.statusSince;
     setText(this.statusSince, relativeTime(since, now));
     setTitle(this.statusSince, tr('Desde {0}', [formatClock(since)]));
+    // Agente do Astro AI Office: só a ficha (nome, papel, status, tarefa atual e última execução), sem ações de sessão.
+    if (this.renderAstroMode(a.externalSource === 'astro-ai-office')) return;
     const following = this.ctx.world.getOptions().followSelected;
     setAttr(this.followBtn, 'aria-pressed', String(following));
     this.followBtn.classList.toggle('is-on', following);
@@ -664,26 +668,28 @@ class AgentView {
     // Codex: como ter o ao vivo e as aprovações por aqui (o servidor ainda não diz se os hooks dele estão ligados).
     setHidden(this.codexHint, !codex || a.kind !== 'main' || !live || this.ctx.store.replaying);
 
-    const astro = a.externalSource === 'astro-ai-office';
-    const hero = this.el.querySelector('.ui-hero');
-    const statusRow = this.dot.closest('.ui-status');
+  }
+
+  /** Liga/desliga a ficha do Astro; devolve true quando o agente é do Astro (o resto do render não se aplica). */
+  private renderAstroMode(astro: boolean): boolean {
+    const keep = new Set<Element | null>([this.el.querySelector('.ui-hero'), this.title, this.gone, this.dot.closest('.ui-status')]);
+    const sessionOnly = [this.character.button, this.accChip.parentElement, this.roomBtn.parentElement, this.followBtn.closest('.ui-status__actions')];
     if (astro) {
-      for (const child of Array.from(this.el.children)) {
-        const element = child as HTMLElement;
-        if (element !== hero && element !== this.title && element !== this.gone && element !== statusRow) setHidden(element, true);
+      for (const child of Array.from(this.el.children) as HTMLElement[]) {
+        if (keep.has(child) || child.hidden) continue;
+        this.astroHidden.add(child);
+        setHidden(child, true);
       }
-      this.character.button.hidden = true;
-      if (this.accChip.parentElement) setHidden(this.accChip.parentElement, true);
-      if (this.roomBtn.parentElement) setHidden(this.roomBtn.parentElement as HTMLElement, true);
-      const actions = this.followBtn.closest('.ui-status__actions');
-      if (actions) setHidden(actions as HTMLElement, true);
-    } else {
-      this.character.button.hidden = false;
-      if (this.accChip.parentElement) setHidden(this.accChip.parentElement, false);
-      if (this.roomBtn.parentElement) setHidden(this.roomBtn.parentElement as HTMLElement, false);
-      const actions = this.followBtn.closest('.ui-status__actions');
-      if (actions) setHidden(actions as HTMLElement, false);
+      for (const el of sessionOnly) if (el) setHidden(el as HTMLElement, true);
+      return true;
     }
+    if (this.astroHidden.size) {
+      // Volta o que a ficha do Astro escondeu; o render normal decide em seguida o que fica oculto.
+      for (const el of this.astroHidden) setHidden(el, false);
+      this.astroHidden.clear();
+      for (const el of sessionOnly) if (el) setHidden(el as HTMLElement, false);
+    }
+    return false;
   }
 
   /** Lista as perguntas pendentes com as opções, só para leitura (sem o pedido no escritório, a resposta é no Claude Code). */

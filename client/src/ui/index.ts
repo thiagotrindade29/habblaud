@@ -10,10 +10,12 @@ import '@fontsource/pixelify-sans/700.css';
 import './styles.css';
 
 import type { OfficeStore } from '../net/store';
+import type { AgentInfo } from '../../../shared/types';
 import type { Selection, WorldApi } from '../world/api';
 import type { PanelName, TerminalRouter, UiComponent, UiContext } from './context';
 import { DayLauncher } from './daystats-launcher';
 import { AstroOfficePanel } from './astro-office';
+import { buildAstroPresence, type AstroPresenceStatus } from '../world/astro-office-presence';
 import { RoomRenamer } from './roomrename';
 import { h } from './dom';
 import { Drawer } from './drawer';
@@ -65,6 +67,9 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   let prefs: UiPrefs = loadPrefs(storage);
   let selection: Selection = world.getSelection();
   let skew = 0;
+  // Última leitura do Astro AI Office como AgentInfo (mesma conversão da presença no escritório).
+  let astroAgents: AgentInfo[] = [];
+  let astroStatus: ReadonlyMap<string, AstroPresenceStatus> = new Map();
   const narrowMq = typeof matchMedia === 'function' ? matchMedia(NARROW_QUERY) : null;
   const panels: Record<PanelName, boolean> = {
     sidebar: narrowMq?.matches ? false : prefs.sidebarOpen,
@@ -102,7 +107,8 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
     },
     now: () => timelapse?.replayTime ?? Date.now() + skew,
     account: (id) => store.snapshot?.accounts.find((a) => a.id === id),
-    agent: (id) => store.agent(id),
+    // Agentes do Astro AI Office não estão no snapshot: a gaveta os acha pela última leitura do painel.
+    agent: (id) => store.agent(id) ?? astroAgents.find((a) => a.id === id),
     selection: () => selection,
     select(sel, opts) {
       // Na cidade o escritório (gaveta, terminal) fica escondido: escolher um agente ou sala volta para ele. Antes de
@@ -276,7 +282,13 @@ export function createUI(root: HTMLElement, store: OfficeStore, world: WorldApi,
   help = new HelpDialog();
   const day = new DayLauncher(ctx, (el) => root.append(el));
   topbar.addPanelButton(day.button);
-  const astroOffice = new AstroOfficePanel((el) => root.append(el), (data) => world.setExternalAgents?.(data.agents));
+  const astroOffice = new AstroOfficePanel((el) => root.append(el), (data) => {
+    world.setExternalAgents?.(data.agents);
+    const presence = buildAstroPresence(data.agents, store.snapshot?.rooms ?? [], astroStatus, Date.now());
+    astroStatus = presence.statusByAgent;
+    astroAgents = presence.agents;
+    invalidate();
+  });
   topbar.addPanelButton(astroOffice.button);
   // Botão direito numa sala (lista lateral ou escritório): renomear.
   const renamer = new RoomRenamer(ctx);
