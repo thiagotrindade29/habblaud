@@ -7,6 +7,8 @@ import { dayLabel, hourTicks, TimelapsePlayer } from './timelapse';
 
 // Só o contexto e o player reais: os outros painéis não participam do relógio.
 vi.mock('./daystats-launcher');
+// O painel Astro busca /api/integrations/astro-ai-office ao nascer: real, gastaria a resposta de fetch do timelapse.
+vi.mock('./astro-office');
 vi.mock('./roomrename');
 vi.mock('./drawer');
 vi.mock('./feed');

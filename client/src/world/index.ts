@@ -12,7 +12,7 @@ import { RECEPTION_ID } from './layout/core';
 import { inRect } from './layout/geometry';
 import { attachInput, type Hit } from './input';
 import type { AgentInfo } from '../../../shared/types';
-import type { AstroOfficeAgent } from '../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../shared/astro-ai-office';
 import { rebaseSnapshot } from './playback';
 import { onlyProject } from '../../../shared/projects';
 import { Overlay } from './render/overlay';

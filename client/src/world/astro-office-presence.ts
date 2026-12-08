@@ -1,7 +1,7 @@
 // Converte observabilidade Astro em presenças visuais da simulação local. Não cria Tasks, Activities ou registros.
 import type { AgentInfo, RoomInfo } from '../../../shared/types';
 import { tr } from '../../../shared/i18n';
-import type { AstroOfficeAgent } from '../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../shared/astro-ai-office';
 
 export const ASTRO_ROOM_ID = 'external:astro-ai-office';
 export const ASTRO_AGENT_PREFIX = 'external:astro-ai-office:';

@@ -1,7 +1,7 @@
 // CONTRATO do mundo (canvas do escritório) consumido pela UI (client/src/ui/**).
 // Implementação: client/src/world/index.ts -> createWorld().
 // Regra: mudanças aqui devem ser ADITIVAS.
-import type { AstroOfficeAgent } from '../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../shared/astro-ai-office';
 
 export type Selection = { type: 'agent'; id: string } | { type: 'room'; id: string } | null;
 

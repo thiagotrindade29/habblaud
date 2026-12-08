@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppearanceParts } from '../../../../shared/appearance';
 import type { AgentInfo, OfficeSnapshot, RoomInfo, ShellJob } from '../../../../shared/types';
-import type { AstroOfficeAgent } from '../../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../../shared/astro-ai-office';
 import type { Appearance, ArtModule, RoomTheme } from '../../art/api';
 import { DEFAULT_WORLD_OPTIONS } from '../api';
 import type { Character } from './character';

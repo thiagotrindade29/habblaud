@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomInfo } from '../../../shared/types';
-import type { AstroOfficeAgent } from '../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../shared/astro-ai-office';
 import { ASTRO_AGENT_PREFIX, ASTRO_ROOM_ID, buildAstroPresence } from './astro-office-presence';
 
 const agents: AstroOfficeAgent[] = [

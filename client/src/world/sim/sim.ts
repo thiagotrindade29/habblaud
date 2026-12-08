@@ -38,7 +38,7 @@ import { SpotRegistry } from './spots';
 import type { Step } from './steps';
 import { EXIT_RADIUS, NO_INTENT, stepFree, tileAt, VISITOR_LANYARD, type VisitorIntent } from './visitor';
 import { tr } from '../../../../shared/i18n';
-import type { AstroOfficeAgent } from '../../net/astro-ai-office';
+import type { AstroOfficeAgent } from '../../../../shared/astro-ai-office';
 import { buildAstroPresence, type AstroPresenceStatus } from '../astro-office-presence';
 
 /**
